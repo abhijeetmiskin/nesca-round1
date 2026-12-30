@@ -248,7 +248,22 @@ async function fetchLemmy(query: string): Promise<{ items: FeedItem[]; status: S
       counts?: { score?: number; comments?: number };
     }>;
 
-    const items: FeedItem[] = posts.map((entry) => ({
+    const terms = cleanQuery
+      .toLowerCase()
+      .split(/[\s,]+/)
+      .filter((t) => t.length >= 2);
+    const wordRegex =
+      terms.length > 0
+        ? new RegExp(`\\b(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i")
+        : null;
+
+    const filtered = wordRegex
+      ? posts.filter((entry) =>
+          wordRegex.test(`${entry.post.name} ${entry.post.body || ""} ${entry.community?.name || ""}`)
+        )
+      : posts;
+
+    const items: FeedItem[] = filtered.map((entry) => ({
       id: `lemmy-${entry.post.id}`,
       platform: "Lemmy",
       title: entry.post.name,
