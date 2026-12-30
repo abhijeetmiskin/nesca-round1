@@ -143,12 +143,20 @@ export default function TopicFeed() {
                 key={s.platform}
                 title={s.note || ""}
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                  s.ok
+                  s.ok && s.count > 0
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : s.ok
+                    ? "border-slate-200 bg-slate-50 text-slate-600"
                     : "border-amber-200 bg-amber-50 text-amber-800"
                 }`}
               >
-                {s.ok ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+                {s.ok && s.count > 0 ? (
+                  <CheckCircle2 className="h-3 w-3" />
+                ) : s.ok ? (
+                  <span className="h-2 w-2 rounded-full bg-slate-400" />
+                ) : (
+                  <XCircle className="h-3 w-3" />
+                )}
                 {s.platform}: {s.ok ? s.count : s.note || "unavailable"}
               </span>
             ))}
@@ -200,7 +208,7 @@ export default function TopicFeed() {
           No live items returned for this filter. Try another keyword or switch back to <strong>All</strong>.
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           {filteredItems.map((item) => {
             const style = PLATFORM_STYLES[item.platform];
             return (
@@ -240,7 +248,7 @@ export default function TopicFeed() {
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3 mt-4">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-slate-800">{item.author}</p>
                       <p className="truncate text-[11px] text-slate-400">

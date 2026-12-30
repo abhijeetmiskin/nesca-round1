@@ -71,13 +71,15 @@ function formatAddress(tags: Record<string, string>): string | null {
 }
 
 export async function GET(request: NextRequest) {
-  const latParam = Number(request.nextUrl.searchParams.get("lat"));
-  const lonParam = Number(request.nextUrl.searchParams.get("lon"));
+  const rawLat = request.nextUrl.searchParams.get("lat");
+  const rawLon = request.nextUrl.searchParams.get("lon");
+  const latParam = rawLat !== null && rawLat.trim() !== "" ? Number(rawLat) : NaN;
+  const lonParam = rawLon !== null && rawLon.trim() !== "" ? Number(rawLon) : NaN;
   const radiusParam = Math.min(Math.max(Number(request.nextUrl.searchParams.get("radius")) || 3000, 500), 10000);
   const q = request.nextUrl.searchParams.get("q")?.trim() || "pharmacies near me";
 
   if (!Number.isFinite(latParam) || !Number.isFinite(lonParam)) {
-    return NextResponse.json({ error: "Valid latitude and longitude are required." }, { status: 400 });
+    return NextResponse.json({ error: "Valid latitude (lat) and longitude (lon) are required." }, { status: 400 });
   }
 
   const cacheKey = `nearby:${latParam.toFixed(3)}:${lonParam.toFixed(3)}:${radiusParam}:${q.toLowerCase()}`;

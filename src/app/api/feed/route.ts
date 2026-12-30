@@ -25,16 +25,27 @@ export type SourceStatus = {
 
 const USER_AGENT = "NESCA-Round1-SocialFeed/1.0 (https://github.com/abhijeetmiskin)";
 
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&amp;/gi, "&");
+}
+
 function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  const withoutTags = html.replace(/<[^>]*>/g, " ");
+  return decodeEntities(withoutTags).replace(/\s+/g, " ").trim();
 }
 
 function extractPrimaryTag(query: string): string {
@@ -136,7 +147,7 @@ async function fetchHackerNews(query: string): Promise<{ items: FeedItem[]; stat
     const items: FeedItem[] = hits.map((h) => ({
       id: `hn-${h.objectID}`,
       platform: "Hacker News",
-      title: h.title || "Hacker News Story",
+      title: decodeEntities(h.title || "Hacker News Story").trim(),
       snippet: h.story_text
         ? stripHtml(h.story_text).slice(0, 220)
         : `Shared on Hacker News discussion (${h.num_comments ?? 0} comments).`,
@@ -191,8 +202,8 @@ async function fetchDevTo(query: string): Promise<{ items: FeedItem[]; status: S
     const items: FeedItem[] = articles.map((a) => ({
       id: `devto-${a.id}`,
       platform: "Dev.to",
-      title: a.title,
-      snippet: a.description || "",
+      title: decodeEntities(a.title).trim(),
+      snippet: decodeEntities(a.description || "").trim(),
       author: a.user?.name || a.user?.username || "Dev.to Author",
       authorHandle: a.user?.username ? `@${a.user.username}` : undefined,
       url: a.url,
@@ -266,7 +277,7 @@ async function fetchLemmy(query: string): Promise<{ items: FeedItem[]; status: S
     const items: FeedItem[] = filtered.map((entry) => ({
       id: `lemmy-${entry.post.id}`,
       platform: "Lemmy",
-      title: entry.post.name,
+      title: decodeEntities(entry.post.name).trim(),
       snippet: entry.post.body
         ? stripHtml(entry.post.body).slice(0, 220)
         : `Posted in !${entry.community?.name || "community"} on Lemmy.`,
